@@ -1,0 +1,30 @@
+*How is the project supposed to work (in french):*
+
+balance disponible et balance totale => ne peux pas passer en negatif
+
+argent recu => balance augmente instantanement
+
+si paiement fait (donc en attente) => balance dispo qui etait egal a balance totale, diminue
+apres que paiement ai ete traite => balance totale reduite du montant en question
+
+si paiement superieur au montant sur la balance totale ou disponible => refuse et note la raison
+
+si paiement du meme montant, vers le meme institut execute plusieurs fois (meme reference) ne compter que le 1er (les autres seront ignoree, et non annule)
+
+paiement / refus / multi = une reference dans la DB
+
+fichiers / dossiers accessibles:
+- folder ou tout le reste est stocke
+- readme
+- decision.md
+
+
+*How to launch the project* :
+
+Use these two commands, then access the page via the link
+
+- cd frontend && npm run dev
+
+- cd backend && npm run start 
+
+- http://localhost:5173/ 
