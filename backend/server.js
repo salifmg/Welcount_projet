@@ -17,6 +17,19 @@ app.get("/api", (req, res) => {//*
   res.json({ message: "API operationnelle" });
 });
 
+app.get("/api/test", (req, res) => {
+  // Valeurs hardcodées, remplacées plus tard par SQLite
+  res.json({
+    testMulti: [
+      {
+        source: "visa",
+        personne: "Jean edouard",
+        montant: 500
+      }
+    ]
+  });
+});
+
 //test nouvelle route
 app.get("/api/card", (req, res) => {//*
   res.json({ marque: ["visa", "mastercard"] });

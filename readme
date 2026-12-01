@@ -18,6 +18,13 @@ fichiers / dossiers accessibles:
 - readme
 - decision.md
 
+*Stacks used to build the project:*
+- react
+- vite
+- tailwindcss
+- express
+- axios
+- sqlite
 
 *How to launch the project* :
 
