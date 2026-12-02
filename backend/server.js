@@ -1,5 +1,5 @@
 //stricte minimum => *
-import { initDB } from "./db.js";
+import { initDB } from "./db.js"; //*
 import express from "express"; //*
 import cors from "cors"; //*
 // const express = require("express"); 
@@ -22,6 +22,13 @@ app.get("/api", (req, res) => {//*
   res.json({ message: "API operationnelle" });
 });
 
+app.post("/api/test", (req, res) => {
+  const body = req.body; 
+  const name = body.name;
+
+});
+
+//test nouvelle route
 app.get("/api/test", (req, res) => {
   // Valeurs hardcodées, remplacées plus tard par SQLite
   res.json({
@@ -44,3 +51,7 @@ app.get("/api/card", (req, res) => {//*
 app.listen(PORT, () => {//*
   console.log(`API démarree sur http://localhost:${PORT}/api`);
 });
+
+// user doit etre cree des le lancement
+// formulaire pour transactions (front)
+// selectionner montant, raison, type d'envoi, a qui l'envoi est fait
