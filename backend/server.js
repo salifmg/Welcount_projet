@@ -3,13 +3,14 @@ import { initDB } from "./db.js"; //*
 import express from "express"; //*
 import cors from "cors"; //*
 import { getDB } from "./db.js";
+import crypto from "node:crypto";
 // const express = require("express"); 
 // const cors = require("cors");
 
 const app = express();//*
 const PORT = 3000;//*
 const corsOptions = {
-	origin: ["http://localhost:5173/"],
+	origin: ["http://localhost:5173"],
 };
 
 await initDB(); //await si async
@@ -18,62 +19,160 @@ await initDB(); //await si async
 app.use(cors(corsOptions)); //*
 app.use(express.json());
 
+
+let isSettling = false;
+
+async function settleTransactions() {
+  if (isSettling) return;
+
+  isSettling = true;
+
+  const db = getDB();
+
+  try {
+    await db.run("BEGIN IMMEDIATE");
+
+    const pendingTransactions = await db.all(`
+      SELECT id, userId, amount
+      FROM transactions
+      WHERE status = 'pending'
+      AND settleAt <= datetime('now')
+    `);
+
+    for (const transaction of pendingTransactions) {
+
+      // Créditer la balance réelle
+      await db.run(
+        `UPDATE users
+         SET balance = balance + ?
+         WHERE id = ?`,
+        [transaction.amount, transaction.userId]
+      );
+
+      // Pour les entrées, l'argent devient disponible maintenant.
+      // Pour les sorties, il était déjà réservé dans tempBalance.
+      if (transaction.amount > 0) {
+        await db.run(
+          `UPDATE users
+           SET tempBalance = tempBalance + ?
+           WHERE id = ?`,
+          [transaction.amount, transaction.userId]
+        );
+      }
+
+      await db.run(
+        `UPDATE transactions
+         SET status = 'settled',
+             settledAt = CURRENT_TIMESTAMP
+         WHERE id = ? AND status = 'pending'`,
+        [transaction.id]
+      );
+    }
+
+    await db.run("COMMIT");
+
+  } catch (error) {
+    await db.run("ROLLBACK");
+    console.error("Erreur de confirmation :", error);
+
+  } finally {
+    isSettling = false;
+  }
+}
+
+setInterval(settleTransactions, 1000);
+
 // Première route de test
 app.get("/api", (req, res) => {//*
   res.json({ message: "API operationnelle" });
 });
 
+
 // app.post("/api/test", (req, res) => {
 //   const body = req.body; 
 //   const name = body.name;
-
 // });
 
-//test nouvelle route
-app.get("/api/test", (req, res) => {
-  // Valeurs hardcodées, remplacées plus tard par SQLite
-  res.json({
-    testMulti: [
-      {
-        source: "visa",
-        personne: "Jean edouard",
-        montant: 500
-      }
-    ]
-  });
+//test nouvelles routes
+// app.get("/api/test", (req, res) => {
+//   // Valeurs hardcodées, remplacées plus tard par SQLite
+//   res.json({
+//     testMulti: [
+//       {
+//         source: "visa",
+//         personne: "Jean edouard",
+//         montant: 500
+//       }
+//     ]
+//   });
+// });
+
+// app.get("/api/card", (req, res) => {//*
+//   res.json({ marque: ["visa", "mastercard"] });
+// });
+
+
+app.get("/api/transactions", async (req, res) => {
+  const db = getDB();
+
+  try {
+    const user = await db.get(
+      `SELECT balance, tempBalance
+       FROM users
+       WHERE name = ?`,
+      ["betatester"]
+    );
+
+    const transactions = await db.all(
+      `SELECT id, amount, label, reference, status, createdAt, settledAt
+       FROM transactions
+       WHERE userId = (
+         SELECT id FROM users WHERE name = ?
+       )
+       ORDER BY id DESC`,
+      ["betatester"]
+    );
+
+    res.json({
+      user,
+      transactions
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).json({
+      error: "Impossible de récupérer les transactions"
+    });
+  }
 });
 
-//test nouvelle route
-app.get("/api/card", (req, res) => {//*
-  res.json({ marque: ["visa", "mastercard"] });
-});
 
 // Démarrage du serveur
 app.listen(PORT, () => {//*
   console.log(`API démarree sur http://localhost:${PORT}/api`);
 });
 
+
 // user doit etre cree des le lancement
 // formulaire pour transactions (front)
 // selectionner montant, raison, type d'envoi, a qui l'envoi est fait
 
-
 // Ajouter une transaction
 app.post("/api/transactions", async (req, res) => {
-  const { amount, label, reference, type } = req.body;
+  const { amount, label } = req.body;
 
-  // Validation
   if (
     !Number.isSafeInteger(amount) ||
-    !label?.trim() ||
-    !reference?.trim() ||
-    !["transfer", "card_pending", "card_settled"].includes(type)
+    amount === 0 ||
+    typeof label !== "string" ||
+    !label.trim()
   ) {
     return res.status(400).json({
       error: "Données invalides"
     });
   }
-
+  
   const db = getDB();
 
   try {
@@ -81,7 +180,7 @@ app.post("/api/transactions", async (req, res) => {
 
     // Récupérer betatester
     const user = await db.get(
-      "SELECT id FROM users WHERE name = ?",
+      "SELECT id, balance, tempBalance FROM users WHERE name = ?",
       ["betatester"]
     );
 
@@ -89,19 +188,40 @@ app.post("/api/transactions", async (req, res) => {
       throw new Error("Utilisateur betatester introuvable");
     }
 
-    // Insérer la transaction
-    const result = await db.run(
-      `INSERT OR IGNORE INTO transactions
-       (userId, amount, label, reference, type)
-       VALUES (?, ?, ?, ?, ?)`,
-      [user.id, amount, label.trim(), reference.trim(), type]
+    // Générer automatiquement la référence
+   const reference = crypto.randomUUID();
+
+    // Vérifier le solde disponible pour une sortie
+    if (amount < 0 && user.tempBalance + amount < 0) {
+
+      await db.run(
+        `INSERT INTO transactions
+         (userId, amount, label, reference, status)
+         VALUES (?, ?, ?, ?, ?)`,
+        [user.id, amount, label.trim(), reference, "refused"]
+      );
+
+      await db.run("COMMIT");
+
+      return res.status(201).json({
+        message: "Transfert refusé : solde insuffisant",
+        status: "refused"
+      });
+    }
+
+    // Créer le transfert en attente
+    await db.run(
+      `INSERT INTO transactions
+       (userId, amount, label, reference, status, settleAt)
+       VALUES (?, ?, ?, ?, 'pending', datetime('now', '+20 seconds'))`,
+      [user.id, amount, label.trim(), reference]
     );
 
-    // Mettre à jour la balance uniquement si l'insertion a réussi
-    if (result.changes > 0 && type !== "card_pending") {
+    // Réserver immédiatement le montant des sorties
+    if (amount < 0) {
       await db.run(
         `UPDATE users
-         SET balance = balance + ?
+         SET tempBalance = tempBalance + ?
          WHERE id = ?`,
         [amount, user.id]
       );
@@ -109,20 +229,10 @@ app.post("/api/transactions", async (req, res) => {
 
     await db.run("COMMIT");
 
-    if (result.changes === 0) {
-      return res.status(409).json({
-        error: "Cette transaction existe déjà"
-      });
-    }
-
-    const updatedUser = await db.get(
-      "SELECT id, name, balance FROM users WHERE id = ?",
-      [user.id]
-    );
-
     res.status(201).json({
-      message: "Transaction enregistrée !",
-      user: updatedUser
+      message: "Transfert créé !",
+      reference,
+      status: "pending"
     });
 
   } catch (error) {
@@ -131,7 +241,7 @@ app.post("/api/transactions", async (req, res) => {
     console.error(error);
 
     res.status(500).json({
-      error: "Erreur lors de l'enregistrement"
+      error: "Erreur lors du transfert"
     });
   }
 });

@@ -15,6 +15,7 @@ export async function initDB() {
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       balance INTEGER NOT NULL DEFAULT 0,
+      tempBalance INTEGER NOT NULL DEFAULT 0,
       name TEXT NOT NULL,
       createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -22,22 +23,25 @@ export async function initDB() {
 
 // label = description de la transaction
 // reference = identifiant permettant de suivre une opération, du paiement initial jusqu'à sa comptabilisation
-// type = nature/état de la transaction : transfer, card_pending ou card_settled
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS transactions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      userId INTEGER NOT NULL,
-      amount INTEGER NOT NULL,
-      label TEXT NOT NULL,
-      reference TEXT NOT NULL,
-      type TEXT NOT NULL CHECK (
-        type IN ('transfer', 'card_pending', 'card_settled')
-      ),
-      receivedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      UNIQUE(reference, type),
-      FOREIGN KEY (userId) REFERENCES users(id)
-    );
-  `);
+// type (status) = nature/état de la transaction : transfer, card_pending ou card_settled
+await db.exec(`
+  CREATE TABLE IF NOT EXISTS transactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    userId INTEGER NOT NULL,
+    amount INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    reference TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL CHECK (
+      status IN ('pending', 'settled', 'refused')
+    ),
+    createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    settleAt DATETIME,
+    settledAt DATETIME,
+    FOREIGN KEY (userId) REFERENCES users(id)
+  );
+`);
+
+  console.log("Base de données SQLite connectée");
 
   const betatester = await db.get(
     "SELECT id FROM users WHERE name = ?",
@@ -46,16 +50,14 @@ export async function initDB() {
 
   if (!betatester) {
   await db.run(
-    "INSERT INTO users (name, balance) VALUES (?, ?)",
-    ["betatester", 2000]
+    "INSERT INTO users (name, balance, tempBalance) VALUES (?, ?, ?)",
+    ["betatester", 1000, 1000]
   );
 
   console.log("Utilisateur betatester créé");
   } else {
     console.log("Utilisateur betatester existe déjà");
   }
-
-  console.log("Base de données SQLite connectée !");
 
   return db;
 }
