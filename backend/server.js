@@ -13,7 +13,7 @@ const corsOptions = {
 	origin: ["http://localhost:5173"],
 };
 
-await initDB(); //await si async
+await initDB(); //await car async
 
 // Middlewares
 app.use(cors(corsOptions)); //*
@@ -88,30 +88,6 @@ app.get("/api", (req, res) => {//*
 });
 
 
-// app.post("/api/test", (req, res) => {
-//   const body = req.body; 
-//   const name = body.name;
-// });
-
-//test nouvelles routes
-// app.get("/api/test", (req, res) => {
-//   // Valeurs hardcodées, remplacées plus tard par SQLite
-//   res.json({
-//     testMulti: [
-//       {
-//         source: "visa",
-//         personne: "Jean edouard",
-//         montant: 500
-//       }
-//     ]
-//   });
-// });
-
-// app.get("/api/card", (req, res) => {//*
-//   res.json({ marque: ["visa", "mastercard"] });
-// });
-
-
 app.get("/api/transactions", async (req, res) => {
   const db = getDB();
 
@@ -154,9 +130,39 @@ app.listen(PORT, () => {//*
 });
 
 
+app.post("/api/test-duplicate", async (req, res) => {
+  const db = getDB();
+
+  const reference = "TEST-FR9-DUPLICATE";
+
+  try {
+    await db.run(
+      `INSERT INTO transactions
+       (userId, amount, label, reference, status)
+       VALUES (1, 100, 'Test FR9', ?, 'settled')`,
+      [reference]
+    );
+
+    await db.run(
+      `INSERT INTO transactions
+       (userId, amount, label, reference, status)
+       VALUES (1, 100, 'Test FR9', ?, 'settled')`,
+      [reference]
+    );
+
+    res.json({ message: "Les deux insertions ont fonctionné." });
+
+  } catch (error) {
+    res.json({
+      message: "Doublon bloqué par SQLite !",
+      error: error.code
+    });
+  }
+});
+
 // user doit etre cree des le lancement
 // formulaire pour transactions (front)
-// selectionner montant, raison, type d'envoi, a qui l'envoi est fait
+// selectionner montant, raison
 
 // Ajouter une transaction
 app.post("/api/transactions", async (req, res) => {
@@ -169,7 +175,7 @@ app.post("/api/transactions", async (req, res) => {
     !label.trim()
   ) {
     return res.status(400).json({
-      error: "Données invalides"
+      error: "Donnees invalides"
     });
   }
   
@@ -204,7 +210,7 @@ app.post("/api/transactions", async (req, res) => {
       await db.run("COMMIT");
 
       return res.status(201).json({
-        message: "Transfert refusé : solde insuffisant",
+        message: "Transaction refused : insufficient funds",
         status: "refused"
       });
     }
@@ -230,7 +236,7 @@ app.post("/api/transactions", async (req, res) => {
     await db.run("COMMIT");
 
     res.status(201).json({
-      message: "Transfert créé !",
+      message: "Transaction created",
       reference,
       status: "pending"
     });

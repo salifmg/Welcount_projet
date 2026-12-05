@@ -67,7 +67,7 @@ function TransactionForm() {
           </div>
 
           <div>
-            <p>Temporary Balance</p>
+            <p>Available Balance</p>
             <h2>{user.tempBalance} €</h2>
           </div>
         </div>
@@ -145,7 +145,6 @@ function TransactionForm() {
                     : "Refused"}
                 </span>
 
-                <span>{transaction.status}</span>
               </div>
 
               <p className="text-xs mt-2 break-all">
