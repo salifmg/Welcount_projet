@@ -18,6 +18,7 @@ fichiers / dossiers accessibles:
 - readme
 - decision.md
 
+
 *Stacks used to build the project:*
 - react
 - vite
@@ -26,21 +27,33 @@ fichiers / dossiers accessibles:
 - axios
 - sqlite
 
-*How to launch the project* :
 
-Use these two commands, then access the page via the link
+### Prerequisites
+- Node.js
+- npm
 
-- cd frontend && npm run dev
 
-- cd backend && npm run start 
+### Installation
+npm install
+cd frontend && npm install
+cd ../backend && npm install
+cd ..
 
-- http://localhost:5173/ 
+
+### How to launch the project :
+
+Use these commands, then access the page via the link that will be given
+
+npm run dev
+or
+npm run build, then npm start 
 
 
 *Use of AI* :
 At start i tried to not exagerate the use of AI; i've used it as a guide to find the optimal stacks to use, bugs to fix, and trying to find what to do at start, to be as effect full as possible for the rest of the project.
 After doing the barebone, i've started to use frequently AI for the structure of the database (because it is straight foreward, repetivive, and can waste a lot of time because of little syntax errors). I've explained the context of what i needed for the API, and the frontend; and corrected by hand and with its help some imperfections.
 The AI i was using all along this project is ChatGPT.
+
 
 *Tests to use in browser console* :
 

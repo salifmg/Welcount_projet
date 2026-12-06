@@ -6,11 +6,14 @@ import { getDB } from "./db.js";
 import crypto from "node:crypto";
 // const express = require("express"); 
 // const cors = require("cors");
-
 const app = express();//*
 const PORT = 3000;//*
+
+const isProduction = process.env.NODE_ENV === "production";
 const corsOptions = {
-	origin: ["http://localhost:5173"],
+  origin: isProduction
+    ? "http://localhost:4173"
+    : "http://localhost:5173"
 };
 
 await initDB(); //await car async

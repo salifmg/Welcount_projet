@@ -5,7 +5,7 @@ import axios from "axios"
 function App() {
 
   const fecthApi = async () => {
-      const response = await axios.get("http://localhost:5173/api");
+      const response = await axios.get("/api");
       console.log(response.data.message);
   };
 
