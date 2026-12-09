@@ -1,65 +1,135 @@
-*How is the project supposed to work (in french):*
+# Project Name
 
-balance disponible et balance totale => ne peux pas passer en negatif
+Balance and payment management application.
 
-argent recu => balance augmente instantanement
+## Table of Contents
 
-si paiement fait (donc en attente) => balance dispo qui etait egal a balance totale, diminue
-apres que paiement ai ete traite => balance totale reduite du montant en question
+- [Expected Behavior](#expected-behavior)
+- [Tech Stack](#tech-stack)
+- [Installation](#installation)
+- [Running the Project](#running-the-project)
+- [Installation on Older Linux / WSL](#installation-on-older-linux--wsl)
+- [Use of AI](#use-of-ai)
+- [Browser Console Tests](#browser-console-tests)
 
-si paiement superieur au montant sur la balance totale ou disponible => refuse et note la raison
+---
 
-si paiement du meme montant, vers le meme institut execute plusieurs fois (meme reference) ne compter que le 1er (les autres seront ignoree, et non annule)
+## Expected Behavior
 
-paiement / refus / multi = une reference dans la DB
+### Balances
+- The **available balance** and the **total balance** can never be negative.
+- **Money received**: the balance increases instantly.
 
-fichiers / dossiers accessibles:
-- folder ou tout le reste est stocke
-- readme
-- decision.md
+### Payments
+- **Payment issued (pending)**: the available balance, which was equal to the total balance, decreases.
+- **Payment processed**: the total balance is reduced by the amount of the payment.
+- **Payment exceeding the balance** (total or available): the payment is refused and the reason for the refusal is recorded.
 
+### Duplicates
+- If a payment of the same amount to the same institution (same reference) is executed several times, only the first one is counted. The others are ignored, not cancelled.
 
-*Stacks used to build the project:*
-- react
-- vite
-- tailwindcss
-- express
-- axios
-- sqlite
+### Database
+- Each payment, refusal, or duplicate corresponds to **one reference** in the database.
 
+### Files and Folders
+- A folder where everything else is stored
+- `README.md`
+- `decision.md`
+
+---
+
+## Tech Stack
+
+- React
+- Vite
+- Tailwind CSS
+- Express
+- Axios
+- SQLite
+
+---
+
+## Installation
 
 ### Prerequisites
 - Node.js
 - npm
 
+### Steps
 
-### Installation
+```bash
 npm install
 cd frontend && npm install
 cd ../backend && npm install
 cd ..
+```
 
+---
 
-### How to launch the project :
+## Running the Project
 
-Use these commands, then access the page via the link that will be given
+Use one of the two options below, then open the link displayed in the terminal.
 
+**Development mode:**
+
+```bash
 npm run dev
-or
-npm run build, then npm start 
+```
 
+**Production mode:**
 
-*Use of AI* :
-At start i tried to not exagerate the use of AI; i've used it as a guide to find the optimal stacks to use, bugs to fix, and trying to find what to do at start, to be as effect full as possible for the rest of the project.
-After doing the barebone, i've started to use frequently AI for the structure of the database (because it is straight foreward, repetivive, and can waste a lot of time because of little syntax errors). I've explained the context of what i needed for the API, and the frontend; and corrected by hand and with its help some imperfections.
-The AI i was using all along this project is ChatGPT.
+```bash
+npm run build
+npm start
+```
 
+---
 
-*Tests to use in browser console* :
+## Installation on Older Linux / WSL
+
+For Ubuntu 22.04 and any distribution with glibc < 2.38.
+
+The prebuilt `sqlite3` binary requires glibc 2.38+. On older systems, compile it locally instead:
+
+```bash
+sudo apt install -y build-essential python3
+echo "build-from-source=true" > backend/.npmrc
+npm install
+cd frontend && npm install
+cd ../backend && npm install
+cd ..
+```
+
+### If you get a `GLIBC_2.38 not found` error
+
+If the error still appears when starting the backend:
+
+```bash
+cd backend
+npm rebuild sqlite3 --build-from-source
+cd ..
+```
+
+---
+
+## Use of AI
+
+At the start of the project, I tried not to overuse AI. I used it as a guide to choose the most suitable stack, fix bugs, and figure out where to begin, so I could be as effective as possible for the rest of the project.
+
+Once the bare-bones version was in place, I used AI more frequently for the database structure, a straightforward and repetitive task that can waste a lot of time because of small syntax errors. I explained the context of the API and the frontend, then corrected some imperfections by hand and with its help.
+
+The AI used throughout this project was **ChatGPT**.
+
+---
+
+## Browser Console Tests
+
+## Browser Console Tests
 
 - **FR8** — test for "no balance below zero"
 
-```async function testFR8() {
+```javascript
+async function testFR8() {
   const before = await fetch("/api/transactions").then(r => r.json());
 
   const response = await fetch("/api/transactions", {
@@ -67,7 +137,7 @@ The AI i was using all along this project is ChatGPT.
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       amount: -(before.user.tempBalance + 1),
-      label: "TEST FR8 - Solde négatif"
+      label: "TEST FR8 - Negative balance"
     })
   });
 
@@ -75,32 +145,33 @@ The AI i was using all along this project is ChatGPT.
 
   const after = await fetch("/api/transactions").then(r => r.json());
 
-  console.log("Réponse API :", result);
-  console.log("TempBalance avant :", before.user.tempBalance);
-  console.log("TempBalance après :", after.user.tempBalance);
+  console.log("API response:", result);
+  console.log("TempBalance before:", before.user.tempBalance);
+  console.log("TempBalance after:", after.user.tempBalance);
 
   console.assert(
     after.user.tempBalance >= 0,
-    "ÉCHEC FR8 : le solde est négatif !"
+    "FR8 FAILED: the balance is negative!"
   );
 
   console.assert(
     result.status === "refused",
-    "ÉCHEC FR8 : la transaction aurait dû être refusée !"
+    "FR8 FAILED: the transaction should have been refused!"
   );
 
-  console.log("FR8 terminé");
+  console.log("FR8 done");
 }
 
 testFR8();
 ```
 
-- **FR9** — test showing that duplicates is counted once
+- **FR9** — test showing that duplicates are counted once
 
-```fetch("/api/test-duplicate", {
+```javascript
+fetch("/api/test-duplicate", {
   method: "POST"
 })
 .then(r => r.json())
 .then(console.log);
-console.log("FR9 terminé");
+console.log("FR9 done");
 ```
