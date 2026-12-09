@@ -124,8 +124,6 @@ The AI used throughout this project was **ChatGPT**.
 
 ## Browser Console Tests
 
-## Browser Console Tests
-
 - **FR8** — test for "no balance below zero"
 
 ```javascript
