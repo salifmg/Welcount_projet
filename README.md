@@ -9,7 +9,7 @@ Balance and payment management application.
 - [Installation](#installation)
 - [Running the Project](#running-the-project)
 - [Installation on Older Linux / WSL](#installation-on-older-linux--wsl)
-- [Website's Interface](#Website's-Interface)
+- [Website's Interface](#websites-interface)
 - [Use of AI](#use-of-ai)
 - [Browser Console Tests](#browser-console-tests)
 
