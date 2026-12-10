@@ -115,7 +115,7 @@ cd ..
 
 ## Website's Interface
 
-### Insuffisent balance:
+### Insufficient balance:
 <img width="1124" height="545" alt="Screenshot 2026-12-10 at 15-59-57 frontend" src="https://github.com/user-attachments/assets/87e7862d-b902-4f20-b668-786c6320ab7c" />
 
 ### Outgoing transaction:
