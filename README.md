@@ -114,9 +114,15 @@ cd ..
 ---
 
 ## Website's Interface
+
+### Insuffisent balance:
 <img width="1124" height="545" alt="Screenshot 2026-12-10 at 15-59-57 frontend" src="https://github.com/user-attachments/assets/87e7862d-b902-4f20-b668-786c6320ab7c" />
+
+### Outgoing transaction:
 <img width="503" height="580" alt="Screenshot 2026-12-10 at 16-00-19 frontend" src="https://github.com/user-attachments/assets/8a3b6f37-0dd7-4e37-a5ee-268a6a3d2136" />
 <img width="503" height="580" alt="Screenshot 2026-12-10 at 16-00-44 frontend" src="https://github.com/user-attachments/assets/e7f3afd6-edee-4c94-ae63-8188626efdfe" />
+
+### Incoming transaction:
 <img width="503" height="445" alt="Screenshot 2026-12-10 at 16-01-12 frontend" src="https://github.com/user-attachments/assets/48b95047-6ea4-434e-8027-771322a72ff4" />
 <img width="503" height="445" alt="Screenshot 2026-12-10 at 16-01-28 frontend" src="https://github.com/user-attachments/assets/3b793662-57fe-4ab7-bc6b-5ca1d4c11d75" />
 
